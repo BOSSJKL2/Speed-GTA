@@ -1,0 +1,42 @@
+local function stopSpeedHack()
+    if speedConnection then
+        speedConnection:Disconnect()
+        speedConnection = nil
+    end
+    
+    if lastVehicle and originalMaxSpeed then
+        lastVehicle.MaxSpeed = originalMaxSpeed
+    end
+    
+    lastVehicle = nil
+    originalMaxSpeed = nil
+end
+
+local function startSpeedHack()
+    stopSpeedHack() 
+    
+    local targetSpeed = tonumber 200
+    
+    speedConnection = RunService.Heartbeat:Connect(function()
+        local character = LocalPlayer.Character
+        if not character then return end
+        
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid.SeatPart and humanoid.SeatPart:IsA("VehicleSeat") then
+            local seat = humanoid.SeatPart
+            
+            if lastVehicle ~= seat then
+                lastVehicle = seat
+                originalMaxSpeed = seat.MaxSpeed
+            end
+            
+            seat.MaxSpeed = targetSpeed
+            
+            if seat.Throttle ~= 0 then
+                local yVelocity = seat.AssemblyLinearVelocity.Y
+                local direction = seat.CFrame.LookVector * (seat.Throttle * targetSpeed)
+                seat.AssemblyLinearVelocity = Vector3.new(direction.X, yVelocity, direction.Z)
+            end
+        end
+    end)
+end
